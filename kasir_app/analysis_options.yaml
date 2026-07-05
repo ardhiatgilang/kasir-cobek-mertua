@@ -9,6 +9,13 @@
 # packages, and plugins designed to encourage good coding practices.
 include: package:flutter_lints/flutter.yaml
 
+analyzer:
+  exclude:
+    # Vendored third-party plugin — its own example/test code isn't part of
+    # our app and shouldn't fail our lint/analyze runs.
+    - packages/blue_thermal_printer/example/**
+    - packages/blue_thermal_printer/test/**
+
 linter:
   # The lint rules applied to this project can be customized in the
   # section below to disable rules from the `package:flutter_lints/flutter.yaml`

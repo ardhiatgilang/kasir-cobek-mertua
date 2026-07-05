@@ -36,6 +36,10 @@ migrate_working_dir/
 /android/app/build/
 /android/.gradle/
 
+# Gradle build output for the vendored plugin (and its bundled example app)
+packages/blue_thermal_printer/**/android/build/
+packages/blue_thermal_printer/**/android/.gradle/
+
 # Symbolication related
 app.*.symbols
 

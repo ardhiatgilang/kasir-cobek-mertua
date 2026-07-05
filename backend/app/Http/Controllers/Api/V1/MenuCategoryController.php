@@ -22,6 +22,7 @@ class MenuCategoryController extends Controller
     public function store(StoreMenuCategoryRequest $request)
     {
         $category = MenuCategory::create([
+            'is_active' => true,
             ...$request->validated(),
             'branch_id' => $request->user()->branch_id,
         ]);

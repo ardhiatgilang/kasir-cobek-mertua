@@ -45,6 +45,7 @@ class MenuController extends Controller
     public function store(StoreMenuRequest $request)
     {
         $menu = Menu::create([
+            'is_active' => true,
             ...$request->validated(),
             'branch_id' => $request->user()->branch_id,
         ]);

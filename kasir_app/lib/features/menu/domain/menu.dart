@@ -76,13 +76,22 @@ class Menu {
 }
 
 class MenuCategory {
-  const MenuCategory({required this.id, required this.name});
+  const MenuCategory({
+    required this.id,
+    required this.name,
+    required this.sortOrder,
+    required this.isActive,
+  });
 
   factory MenuCategory.fromJson(Map<String, dynamic> json) => MenuCategory(
         id: json['id'] as int,
         name: json['name'] as String,
+        sortOrder: json['sort_order'] as int? ?? 0,
+        isActive: json['is_active'] as bool? ?? true,
       );
 
   final int id;
   final String name;
+  final int sortOrder;
+  final bool isActive;
 }

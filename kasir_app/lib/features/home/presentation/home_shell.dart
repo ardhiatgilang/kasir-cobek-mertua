@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../auth/presentation/auth_controller.dart';
+import '../../menu/presentation/menu_management_screen.dart';
 import '../../order_history/presentation/order_history_screen.dart';
 import '../../pos/presentation/pos_screen.dart';
 import '../../reports/presentation/reports_screen.dart';
@@ -103,6 +104,7 @@ class _OwnerHomeState extends ConsumerState<_OwnerHome> {
   Widget build(BuildContext context) {
     final tabs = [
       const ReportsScreen(),
+      const MenuManagementScreen(),
       const OrderHistoryScreen(),
     ];
 
@@ -127,6 +129,7 @@ class _OwnerHomeState extends ConsumerState<_OwnerHome> {
         onDestinationSelected: (i) => setState(() => _tabIndex = i),
         destinations: const [
           NavigationDestination(icon: Icon(Icons.bar_chart), label: 'Laporan'),
+          NavigationDestination(icon: Icon(Icons.restaurant_menu), label: 'Menu'),
           NavigationDestination(icon: Icon(Icons.receipt_long), label: 'Riwayat'),
         ],
       ),

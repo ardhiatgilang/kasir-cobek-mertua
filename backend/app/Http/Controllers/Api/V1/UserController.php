@@ -29,6 +29,7 @@ class UserController extends Controller
         $data = $request->validated();
 
         $user = User::create([
+            'is_active' => true,
             ...$data,
             'password' => Hash::make($data['password']),
             'branch_id' => $request->user()->branch_id,

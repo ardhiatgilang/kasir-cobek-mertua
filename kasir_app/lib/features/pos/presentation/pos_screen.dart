@@ -10,7 +10,8 @@ import 'payment_dialog.dart';
 import 'receipt_screen.dart';
 import 'variant_picker_dialog.dart';
 
-final menuListProvider = FutureProvider.autoDispose((ref) => ref.watch(menuRepositoryProvider).menus());
+final menuListProvider =
+    FutureProvider.autoDispose((ref) => ref.watch(menuRepositoryProvider).menus(activeOnly: true));
 
 class PosScreen extends ConsumerStatefulWidget {
   const PosScreen({super.key});
