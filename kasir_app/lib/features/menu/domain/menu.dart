@@ -1,3 +1,5 @@
+import '../../ingredients/domain/ingredient.dart';
+
 class MenuVariant {
   const MenuVariant({required this.id, required this.name, required this.priceAdjustment});
 
@@ -46,6 +48,7 @@ class Menu {
     required this.tracksStock,
     required this.isActive,
     required this.variantGroups,
+    this.ingredients = const [],
   });
 
   factory Menu.fromJson(Map<String, dynamic> json) => Menu(
@@ -60,6 +63,9 @@ class Menu {
         variantGroups: (json['variant_groups'] as List? ?? [])
             .map((e) => MenuVariantGroup.fromJson(e as Map<String, dynamic>))
             .toList(),
+        ingredients: (json['ingredients'] as List? ?? [])
+            .map((e) => Ingredient.fromJson(e as Map<String, dynamic>))
+            .toList(),
       );
 
   final int id;
@@ -71,6 +77,7 @@ class Menu {
   final bool tracksStock;
   final bool isActive;
   final List<MenuVariantGroup> variantGroups;
+  final List<Ingredient> ingredients;
 
   bool get isOutOfStock => tracksStock && (stock ?? 0) <= 0;
 }

@@ -50,4 +50,25 @@ class MenuService
             return $menu->fresh();
         });
     }
+
+    /**
+     * Set a menu's stock to an absolute value (used by the daily bulk stock
+     * screen at store opening) instead of a relative +/- change.
+     */
+    public function setStock(Menu $menu, int $newStock, User $user, ?string $note = null): Menu
+    {
+        if (is_null($menu->stock)) {
+            throw ValidationException::withMessages([
+                'stock' => 'Menu ini tidak melacak stok.',
+            ]);
+        }
+
+        $delta = $newStock - $menu->stock;
+
+        if ($delta === 0) {
+            return $menu;
+        }
+
+        return $this->adjustStock($menu, $delta, StockMovementType::Refill, $user, $note);
+    }
 }

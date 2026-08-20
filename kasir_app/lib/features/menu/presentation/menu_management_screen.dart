@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/utils/currency_formatter.dart';
+import '../../ingredients/presentation/ingredients_screen.dart';
 import '../domain/menu.dart';
 import 'category_management_screen.dart';
 import 'menu_form_screen.dart';
@@ -23,6 +24,13 @@ class MenuManagementScreen extends ConsumerWidget {
             tooltip: 'Kategori',
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const CategoryManagementScreen()),
+            ),
+          ),
+          IconButton(
+            icon: const Icon(Icons.set_meal_outlined),
+            tooltip: 'Kelola Bahan',
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const IngredientsScreen()),
             ),
           ),
         ],

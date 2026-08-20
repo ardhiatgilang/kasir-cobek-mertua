@@ -2,12 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../auth/presentation/auth_controller.dart';
+import '../../dashboard/presentation/dashboard_screen.dart';
+import '../../expenses/presentation/expenses_screen.dart';
 import '../../menu/presentation/menu_management_screen.dart';
-import '../../order_history/presentation/order_history_screen.dart';
-import '../../pos/presentation/pos_screen.dart';
+import '../../pos/presentation/channel_picker_screen.dart';
+import '../../reports/presentation/laporan_screen.dart';
 import '../../reports/presentation/reports_screen.dart';
-import '../../shift/presentation/close_shift_screen.dart';
+import '../../settings/presentation/profile_screen.dart';
+import '../../settings/presentation/settings_screen.dart';
 import '../../shift/presentation/open_shift_screen.dart';
+import '../../stock/presentation/daily_stock_screen.dart';
 
 class HomeShell extends ConsumerWidget {
   const HomeShell({super.key});
@@ -28,13 +32,12 @@ class HomeShell extends ConsumerWidget {
       return const OpenShiftScreen();
     }
 
-    return _KasirHome(shiftId: authState.activeShiftId!);
+    return const _KasirHome();
   }
 }
 
 class _KasirHome extends ConsumerStatefulWidget {
-  const _KasirHome({required this.shiftId});
-  final int shiftId;
+  const _KasirHome();
 
   @override
   ConsumerState<_KasirHome> createState() => _KasirHomeState();
@@ -46,44 +49,22 @@ class _KasirHomeState extends ConsumerState<_KasirHome> {
   @override
   Widget build(BuildContext context) {
     final tabs = [
-      const PosScreen(),
-      const OrderHistoryScreen(),
+      const DashboardScreen(),
+      const ChannelPickerScreen(),
+      const DailyStockScreen(),
+      const SettingsScreen(),
     ];
 
     return Scaffold(
-      body: Stack(
-        children: [
-          tabs[_tabIndex],
-          Positioned(
-            top: MediaQuery.of(context).padding.top + 4,
-            right: 8,
-            child: SafeArea(
-              child: PopupMenuButton<String>(
-                icon: const Icon(Icons.more_vert),
-                onSelected: (value) async {
-                  if (value == 'close_shift') {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => CloseShiftScreen(shiftId: widget.shiftId)),
-                    );
-                  } else if (value == 'logout') {
-                    await ref.read(authControllerProvider.notifier).logout();
-                  }
-                },
-                itemBuilder: (context) => const [
-                  PopupMenuItem(value: 'close_shift', child: Text('Tutup Kasir')),
-                  PopupMenuItem(value: 'logout', child: Text('Keluar')),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
+      body: tabs[_tabIndex],
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tabIndex,
         onDestinationSelected: (i) => setState(() => _tabIndex = i),
         destinations: const [
-          NavigationDestination(icon: Icon(Icons.point_of_sale), label: 'Kasir'),
-          NavigationDestination(icon: Icon(Icons.receipt_long), label: 'Riwayat'),
+          NavigationDestination(icon: Icon(Icons.dashboard_outlined), label: 'Dashboard'),
+          NavigationDestination(icon: Icon(Icons.point_of_sale), label: 'Transaksi'),
+          NavigationDestination(icon: Icon(Icons.inventory_2_outlined), label: 'Stok'),
+          NavigationDestination(icon: Icon(Icons.settings_outlined), label: 'Pengaturan'),
         ],
       ),
     );
@@ -104,33 +85,23 @@ class _OwnerHomeState extends ConsumerState<_OwnerHome> {
   Widget build(BuildContext context) {
     final tabs = [
       const ReportsScreen(),
+      const LaporanScreen(),
       const MenuManagementScreen(),
-      const OrderHistoryScreen(),
+      const ExpensesScreen(),
+      const ProfileScreen(),
     ];
 
     return Scaffold(
-      body: Stack(
-        children: [
-          tabs[_tabIndex],
-          Positioned(
-            top: MediaQuery.of(context).padding.top + 4,
-            right: 8,
-            child: SafeArea(
-              child: IconButton(
-                icon: const Icon(Icons.logout),
-                onPressed: () => ref.read(authControllerProvider.notifier).logout(),
-              ),
-            ),
-          ),
-        ],
-      ),
+      body: tabs[_tabIndex],
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tabIndex,
         onDestinationSelected: (i) => setState(() => _tabIndex = i),
         destinations: const [
+          NavigationDestination(icon: Icon(Icons.dashboard_outlined), label: 'Dashboard'),
           NavigationDestination(icon: Icon(Icons.bar_chart), label: 'Laporan'),
           NavigationDestination(icon: Icon(Icons.restaurant_menu), label: 'Menu'),
-          NavigationDestination(icon: Icon(Icons.receipt_long), label: 'Riwayat'),
+          NavigationDestination(icon: Icon(Icons.payments_outlined), label: 'Pengeluaran'),
+          NavigationDestination(icon: Icon(Icons.person_outline), label: 'Profil'),
         ],
       ),
     );

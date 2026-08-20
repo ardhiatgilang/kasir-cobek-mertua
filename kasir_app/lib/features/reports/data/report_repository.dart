@@ -6,6 +6,19 @@ class ReportRepository {
 
   final ApiClient _api;
 
+  Future<DashboardSummary> dashboardSummary() async {
+    final response = await _api.get('/reports/dashboard-summary');
+    return DashboardSummary.fromJson(response['data'] as Map<String, dynamic>);
+  }
+
+  Future<OwnerDashboard> ownerDashboard({String period = 'today', DateTime? date}) async {
+    final response = await _api.get('/reports/owner-dashboard', query: {
+      'period': period,
+      if (date != null) 'date': date.toIso8601String().split('T').first,
+    });
+    return OwnerDashboard.fromJson(response['data'] as Map<String, dynamic>);
+  }
+
   Future<List<SalesPoint>> sales({DateTime? from, DateTime? to, String groupBy = 'day'}) async {
     final response = await _api.get('/reports/sales', query: _range(from, to, {'group_by': groupBy}));
     return (response['data'] as List).map((e) => SalesPoint.fromJson(e as Map<String, dynamic>)).toList();

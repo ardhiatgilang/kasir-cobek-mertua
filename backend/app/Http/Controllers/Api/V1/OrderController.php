@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Enums\OrderChannel;
 use App\Enums\UserRole;
 use App\Http\Controllers\Concerns\ApiResponses;
 use App\Http\Controllers\Controller;
@@ -40,6 +41,13 @@ class OrderController extends Controller
             $query->where('status', $request->string('status'));
         }
 
+        if ($request->boolean('is_online')) {
+            $query->whereIn('channel', array_map(
+                fn (OrderChannel $c) => $c->value,
+                array_filter(OrderChannel::cases(), fn (OrderChannel $c) => $c->isOnline()),
+            ));
+        }
+
         if ($request->filled('date_from')) {
             $query->whereDate('created_at', '>=', $request->date('date_from'));
         }
@@ -48,7 +56,7 @@ class OrderController extends Controller
             $query->whereDate('created_at', '<=', $request->date('date_to'));
         }
 
-        return $this->success(OrderResource::collection($query->paginate(20)));
+        return $this->success(OrderResource::collection($query->paginate(100)));
     }
 
     public function show(Order $order)

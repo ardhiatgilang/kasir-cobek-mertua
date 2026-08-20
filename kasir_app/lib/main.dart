@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -23,6 +24,19 @@ class KasirApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       home: const _RootGate(),
+      // On web the app keeps its phone-shaped mobile layout instead of
+      // stretching edge-to-edge across a wide browser window.
+      builder: kIsWeb
+          ? (context, child) => ColoredBox(
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 480),
+                    child: child,
+                  ),
+                ),
+              )
+          : null,
     );
   }
 }

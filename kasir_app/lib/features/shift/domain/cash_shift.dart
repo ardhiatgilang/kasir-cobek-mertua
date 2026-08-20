@@ -7,7 +7,7 @@ class CashShift {
     this.closingBalanceSystem,
     this.closingBalanceActual,
     this.closingDifference,
-    this.closedAt,
+    this.closedAt,    
   });
 
   factory CashShift.fromJson(Map<String, dynamic> json) => CashShift(
@@ -31,4 +31,10 @@ class CashShift {
   final DateTime? closedAt;
 
   bool get isOpen => status == 'open';
+  
 }
+
+
+
+
+

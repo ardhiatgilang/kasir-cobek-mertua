@@ -21,6 +21,7 @@ class MenuResource extends JsonResource
             'image_path' => $this->image_path,
             'is_active' => $this->is_active,
             'variant_groups' => MenuVariantGroupResource::collection($this->whenLoaded('variantGroups')),
+            'ingredients' => IngredientResource::collection($this->whenLoaded('ingredients')),
         ];
     }
 }

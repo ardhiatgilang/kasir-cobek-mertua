@@ -6,6 +6,7 @@ import '../../../core/utils/currency_formatter.dart';
 import '../../pos/presentation/pos_screen.dart';
 import '../domain/menu.dart';
 import 'menu_providers.dart';
+import 'recipe_editor_dialog.dart';
 import 'stock_adjust_dialog.dart';
 import 'variant_group_form_dialog.dart';
 
@@ -93,6 +94,25 @@ class _MenuFormScreenState extends ConsumerState<MenuFormScreen> {
             quantityChange: result.quantityChange,
             note: result.note,
           );
+      ref.invalidate(menusManagementProvider);
+      ref.invalidate(menuListProvider);
+      if (mounted) Navigator.of(context).pop();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+      }
+    }
+  }
+
+  Future<void> _editRecipe() async {
+    final ingredients = await ref.read(ingredientRepositoryProvider).list();
+    if (!mounted) return;
+
+    final result = await showRecipeEditorDialog(context, menu: widget.menu!, availableIngredients: ingredients);
+    if (result == null) return;
+
+    try {
+      await ref.read(menuRepositoryProvider).updateRecipe(widget.menu!.id, result);
       ref.invalidate(menusManagementProvider);
       ref.invalidate(menuListProvider);
       if (mounted) Navigator.of(context).pop();
@@ -230,6 +250,21 @@ class _MenuFormScreenState extends ConsumerState<MenuFormScreen> {
               ),
               const Divider(height: 24),
             ],
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.set_meal_outlined),
+              title: const Text('Resep'),
+              subtitle: Text(
+                widget.menu!.ingredients.isEmpty
+                    ? 'Belum diatur — stok bahan tidak akan berkurang otomatis'
+                    : widget.menu!.ingredients
+                        .map((i) => '${i.quantityPerUnit}${i.unit} ${i.name}')
+                        .join(', '),
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: _editRecipe,
+            ),
+            const Divider(height: 24),
             Text('Grup Varian', style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 8),
             if (widget.menu!.variantGroups.isEmpty)

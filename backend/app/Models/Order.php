@@ -21,6 +21,8 @@ class Order extends Model
         'order_number',
         'channel',
         'customer_name',
+        'customer_phone',
+        'external_reference',
         'status',
         'total_amount',
         'void_reason',

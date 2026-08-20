@@ -51,4 +51,12 @@ class AuthRepository {
   }
 
   Future<bool> hasToken() async => (await _tokenStorage.read()) != null;
+
+  Future<void> changePassword({required String currentPassword, required String newPassword}) async {
+    await _api.patch('/auth/password', data: {
+      'current_password': currentPassword,
+      'new_password': newPassword,
+      'new_password_confirmation': newPassword,
+    });
+  }
 }

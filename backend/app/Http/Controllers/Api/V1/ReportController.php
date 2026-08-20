@@ -17,6 +17,20 @@ class ReportController extends Controller
     {
     }
 
+    public function dashboardSummary()
+    {
+        return $this->success($this->reportService->dashboardSummary());
+    }
+
+    public function ownerDashboard(Request $request)
+    {
+        $period = $request->string('period', 'today')->value();
+        $period = in_array($period, ['today', 'month'], true) ? $period : 'today';
+        $date = $request->filled('date') ? Carbon::parse($request->string('date')) : null;
+
+        return $this->success($this->reportService->ownerDashboard($period, $date));
+    }
+
     public function sales(Request $request)
     {
         [$from, $to] = $this->resolveRange($request);

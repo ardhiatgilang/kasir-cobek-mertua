@@ -6,8 +6,10 @@ use App\Enums\StockMovementType;
 use App\Http\Controllers\Concerns\ApiResponses;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Menu\AdjustStockRequest;
+use App\Http\Requests\Menu\BulkSetStockRequest;
 use App\Http\Requests\Menu\StoreMenuRequest;
 use App\Http\Requests\Menu\StoreVariantGroupRequest;
+use App\Http\Requests\Menu\UpdateRecipeRequest;
 use App\Http\Resources\MenuResource;
 use App\Http\Resources\MenuVariantGroupResource;
 use App\Models\Menu;
@@ -25,11 +27,14 @@ class MenuController extends Controller
     public function index(Request $request)
     {
         $menus = Menu::query()
-            ->with(['category', 'variantGroups.variants'])
-            ->when($request->filled('category_id'), fn ($q) => $q->where('category_id', $request->integer('category_id')))
-            ->when($request->filled('search'), fn ($q) => $q->where('name', 'like', '%'.$request->string('search').'%'))
-            ->when($request->filled('is_active'), fn ($q) => $q->where('is_active', $request->boolean('is_active')))
-            ->orderBy('name')
+            ->join('menu_categories', 'menus.category_id', '=', 'menu_categories.id')
+            ->select('menus.*')
+            ->with(['category', 'variantGroups.variants', 'ingredients'])
+            ->when($request->filled('category_id'), fn ($q) => $q->where('menus.category_id', $request->integer('category_id')))
+            ->when($request->filled('search'), fn ($q) => $q->where('menus.name', 'like', '%'.$request->string('search').'%'))
+            ->when($request->filled('is_active'), fn ($q) => $q->where('menus.is_active', $request->boolean('is_active')))
+            ->orderBy('menu_categories.sort_order')
+            ->orderBy('menus.name')
             ->get();
 
         return $this->success(MenuResource::collection($menus));
@@ -37,7 +42,7 @@ class MenuController extends Controller
 
     public function show(Menu $menu)
     {
-        $menu->load(['category', 'variantGroups.variants']);
+        $menu->load(['category', 'variantGroups.variants', 'ingredients']);
 
         return $this->success(new MenuResource($menu));
     }
@@ -90,6 +95,35 @@ class MenuController extends Controller
         );
 
         return $this->success(new MenuResource($menu), 'Stok berhasil diperbarui.');
+    }
+
+    public function bulkSetStock(BulkSetStockRequest $request)
+    {
+        $updated = collect($request->validated()['items'])->map(function (array $item) use ($request) {
+            $menu = Menu::findOrFail($item['menu_id']);
+
+            return $this->menuService->setStock($menu, $item['stock'], $request->user(), 'Update stok harian');
+        });
+
+        return $this->success(MenuResource::collection($updated), 'Stok harian berhasil diperbarui.');
+    }
+
+    public function updateRecipe(UpdateRecipeRequest $request, Menu $menu)
+    {
+        $sync = [];
+        foreach ($request->validated()['ingredients'] as $item) {
+            $sync[$item['ingredient_id']] = [
+                'quantity_per_unit' => $item['quantity_per_unit'],
+                'menu_variant_id' => $item['menu_variant_id'] ?? null,
+            ];
+        }
+
+        $menu->ingredients()->sync($sync);
+
+        return $this->success(
+            new MenuResource($menu->load(['category', 'variantGroups.variants', 'ingredients'])),
+            'Resep berhasil disimpan.',
+        );
     }
 
     public function storeVariantGroup(StoreVariantGroupRequest $request, Menu $menu)

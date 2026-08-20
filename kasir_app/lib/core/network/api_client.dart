@@ -1,13 +1,15 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 
 import '../storage/token_storage.dart';
 import 'api_exception.dart';
 
 /// Base URL of the Laravel backend.
 ///
+/// - Web: the browser reaches the backend via `localhost` directly.
 /// - Android emulator: `10.0.2.2` reaches the host machine's `localhost`.
 /// - Real device: replace with the warung's PC LAN IP, e.g. `http://192.168.1.10:8000/api/v1`.
-const String kApiBaseUrl = 'http://10.0.2.2:8000/api/v1';
+final String kApiBaseUrl = kIsWeb ? 'http://localhost:8000/api/v1' : 'http://10.0.2.2:8000/api/v1';
 
 class ApiClient {
   ApiClient(this._tokenStorage)
@@ -47,6 +49,10 @@ class ApiClient {
 
   Future<Map<String, dynamic>> patch(String path, {Object? data}) async {
     return _unwrap(() => _dio.patch(path, data: data));
+  }
+
+  Future<Map<String, dynamic>> delete(String path) async {
+    return _unwrap(() => _dio.delete(path));
   }
 
   Future<Map<String, dynamic>> _unwrap(Future<Response> Function() request) async {

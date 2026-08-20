@@ -1,10 +1,10 @@
-import 'package:blue_thermal_printer/blue_thermal_printer.dart';
 import 'package:flutter/material.dart';
 
+import '../../../core/printing/printer_picker_dialog.dart';
 import '../../../core/printing/receipt_printer_service.dart';
-import '../../../core/utils/currency_formatter.dart';
-import '../../../core/utils/date_formatter.dart';
+import '../../../core/storage/printer_prefs_storage.dart';
 import '../domain/order.dart';
+import 'receipt_card.dart';
 
 class ReceiptScreen extends StatefulWidget {
   const ReceiptScreen({super.key, required this.order});
@@ -17,32 +17,33 @@ class ReceiptScreen extends StatefulWidget {
 
 class _ReceiptScreenState extends State<ReceiptScreen> {
   final _printerService = ReceiptPrinterService();
+  final _printerPrefs = PrinterPrefsStorage();
   bool _isPrinting = false;
 
   Future<void> _print() async {
     setState(() => _isPrinting = true);
     try {
       if (!await _printerService.isConnected()) {
-        final devices = await _printerService.pairedDevices();
-        if (!mounted) return;
+        final saved = await _printerPrefs.read();
+        var connected = false;
 
-        final selected = await showDialog<BluetoothDevice>(
-          context: context,
-          builder: (context) => SimpleDialog(
-            title: const Text('Pilih Printer'),
-            children: devices.isEmpty
-                ? [const Padding(padding: EdgeInsets.all(16), child: Text('Tidak ada printer yang di-pairing.'))]
-                : devices
-                    .map((d) => SimpleDialogOption(
-                          onPressed: () => Navigator.of(context).pop(d),
-                          child: Text(d.name ?? d.address ?? '-'),
-                        ))
-                    .toList(),
-          ),
-        );
+        if (saved != null) {
+          final devices = await _printerService.pairedDevices();
+          for (final d in devices) {
+            if (d.address == saved.$1) {
+              await _printerService.connect(d);
+              connected = true;
+              break;
+            }
+          }
+        }
 
-        if (selected == null) return;
-        await _printerService.connect(selected);
+        if (!connected) {
+          if (!mounted) return;
+          final selected = await showPrinterPickerDialog(context, _printerService);
+          if (selected == null) return;
+          await _printerService.connect(selected);
+        }
       }
 
       await _printerService.printReceipt(widget.order);
@@ -57,90 +58,34 @@ class _ReceiptScreenState extends State<ReceiptScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final order = widget.order;
-
     return Scaffold(
-      appBar: AppBar(title: const Text('Struk Transaksi')),
+      appBar: AppBar(title: const Text('Pembayaran')),
       body: Column(
         children: [
           Expanded(
-            child: Center(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(24),
-                child: Container(
-                  width: 320,
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const Text(
-                        'Ayam Penyet Cobek Mertua',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(order.orderNumber, textAlign: TextAlign.center),
-                      Text(formatDateTime(order.createdAt), textAlign: TextAlign.center, style: const TextStyle(fontSize: 12)),
-                      const Divider(),
-                      for (final item in order.items) ...[
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Expanded(child: Text('${item.quantity}x ${item.menuName}')),
-                            Text(formatRupiah(item.subtotal)),
-                          ],
-                        ),
-                        for (final v in item.variants)
-                          Text('   ${v.variantName}', style: const TextStyle(fontSize: 12, color: Colors.grey)),
-                        if (item.note != null && item.note!.isNotEmpty)
-                          Text('   Catatan: ${item.note}', style: const TextStyle(fontSize: 12, color: Colors.grey)),
-                      ],
-                      const Divider(),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const Text('TOTAL', style: TextStyle(fontWeight: FontWeight.bold)),
-                          Text(formatRupiah(order.totalAmount), style: const TextStyle(fontWeight: FontWeight.bold)),
-                        ],
-                      ),
-                      if (order.payment != null) ...[
-                        if (order.payment!.receivedAmount != null) ...[
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [const Text('Diterima'), Text(formatRupiah(order.payment!.receivedAmount!))],
-                          ),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [const Text('Kembali'), Text(formatRupiah(order.payment!.changeAmount ?? 0))],
-                          ),
-                        ],
-                      ],
-                    ],
-                  ),
-                ),
-              ),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: ReceiptCard(order: widget.order),
             ),
           ),
           SafeArea(
             minimum: const EdgeInsets.all(16),
-            child: Row(
+            child: Column(
               children: [
-                Expanded(
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: () => Navigator.of(context).popUntil((route) => route.isFirst),
+                    child: const Text('SELESAI & SIMPAN'),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
                   child: OutlinedButton.icon(
                     onPressed: _isPrinting ? null : _print,
                     icon: const Icon(Icons.print),
-                    label: Text(_isPrinting ? 'Mencetak...' : 'Cetak Struk'),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: FilledButton(
-                    onPressed: () => Navigator.of(context).popUntil((route) => route.isFirst),
-                    child: const Text('Selesai'),
+                    label: Text(_isPrinting ? 'Mencetak...' : 'CETAK STRUK'),
                   ),
                 ),
               ],

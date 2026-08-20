@@ -71,26 +71,36 @@ class OrderResult {
     required this.id,
     required this.orderNumber,
     required this.channel,
+    required this.isOnline,
     required this.status,
+    required this.externalReference,
     required this.totalAmount,
     required this.items,
     required this.payment,
     required this.cashierName,
     required this.createdAt,
+    this.customerName,
+    this.customerPhone,
+    this.voidReason,
   });
 
   factory OrderResult.fromJson(Map<String, dynamic> json) => OrderResult(
         id: json['id'] as int,
         orderNumber: json['order_number'] as String,
         channel: json['channel'] as String,
+        isOnline: json['is_online'] as bool? ?? false,
         status: json['status'] as String,
+        externalReference: json['external_reference'] as String?,
         totalAmount: (json['total_amount'] as num).toDouble(),
         cashierName: json['cashier_name'] as String? ?? '',
         createdAt: DateTime.parse(json['created_at'] as String),
+        customerName: json['customer_name'] as String?,
+        customerPhone: json['customer_phone'] as String?,
+        voidReason: json['void_reason'] as String?,
         items: (json['items'] as List? ?? [])
             .map((e) => OrderItemResult.fromJson(e as Map<String, dynamic>))
             .toList(),
-        payment: json['payment'] != null && (json['payment'] as Map).isNotEmpty
+        payment: json['payment'] != null
             ? PaymentResult.fromJson(json['payment'] as Map<String, dynamic>)
             : null,
       );
@@ -98,10 +108,15 @@ class OrderResult {
   final int id;
   final String orderNumber;
   final String channel;
+  final bool isOnline;
   final String status;
+  final String? externalReference;
   final double totalAmount;
   final String cashierName;
   final DateTime createdAt;
   final List<OrderItemResult> items;
   final PaymentResult? payment;
+  final String? customerName;
+  final String? customerPhone;
+  final String? voidReason;
 }

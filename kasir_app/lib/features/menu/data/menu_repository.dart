@@ -95,6 +95,29 @@ class MenuRepository {
     return Menu.fromJson(response['data'] as Map<String, dynamic>);
   }
 
+  Future<List<Menu>> bulkSetStock(List<({int menuId, int stock})> items) async {
+    final response = await _api.post('/menus/stock/bulk', data: {
+      'items': items.map((e) => {'menu_id': e.menuId, 'stock': e.stock}).toList(),
+    });
+    return (response['data'] as List).map((e) => Menu.fromJson(e as Map<String, dynamic>)).toList();
+  }
+
+  Future<Menu> updateRecipe(
+    int menuId,
+    List<({int ingredientId, int quantityPerUnit, int? menuVariantId})> ingredients,
+  ) async {
+    final response = await _api.put('/menus/$menuId/recipe', data: {
+      'ingredients': ingredients
+          .map((e) => {
+                'ingredient_id': e.ingredientId,
+                'quantity_per_unit': e.quantityPerUnit,
+                'menu_variant_id': ?e.menuVariantId,
+              })
+          .toList(),
+    });
+    return Menu.fromJson(response['data'] as Map<String, dynamic>);
+  }
+
   Future<MenuVariantGroup> createVariantGroup(
     int menuId, {
     required String name,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers.dart';
+import '../../../core/utils/channel_labels.dart';
 import '../../../core/utils/currency_formatter.dart';
 import '../../menu/domain/menu.dart';
 import '../domain/cart_item.dart';
@@ -13,15 +14,22 @@ import 'variant_picker_dialog.dart';
 final menuListProvider =
     FutureProvider.autoDispose((ref) => ref.watch(menuRepositoryProvider).menus(activeOnly: true));
 
+class _OrderMetaInput {
+  const _OrderMetaInput({required this.externalReference, required this.customerPhone});
+  final String externalReference;
+  final String customerPhone;
+}
+
 class PosScreen extends ConsumerStatefulWidget {
-  const PosScreen({super.key});
+  const PosScreen({super.key, required this.channel});
+
+  final String channel;
 
   @override
   ConsumerState<PosScreen> createState() => _PosScreenState();
 }
 
 class _PosScreenState extends ConsumerState<PosScreen> {
-  String _channel = 'dine_in';
   bool _isCheckingOut = false;
 
   Future<void> _onMenuTap(Menu menu) async {
@@ -48,27 +56,54 @@ class _PosScreenState extends ConsumerState<PosScreen> {
         );
   }
 
+  bool get _isOnlineChannel => kOnlineChannels.contains(widget.channel);
+
+  // GoFood/GrabFood/ShopeeFood settle payment through the platform itself, so
+  // the cashier isn't asked to pick a method. WhatsApp is paid directly to the
+  // warung (cash/transfer/QRIS), so it still goes through the payment dialog.
+  bool get _isPlatformSettled => kPlatformSettledChannels.contains(widget.channel);
+
   Future<void> _checkout() async {
     final cart = ref.read(cartControllerProvider);
     if (cart.isEmpty) return;
 
-    final total = ref.read(cartControllerProvider.notifier).total;
-    final payment = await showPaymentDialog(context, total);
-    if (payment == null) return;
+    String? paymentMethod;
+    double? receivedAmount;
+    String? externalReference;
+    String? customerPhone;
+
+    if (_isOnlineChannel) {
+      final meta = await _promptOrderMeta();
+      if (meta == null) return; // user cancelled
+      externalReference = meta.externalReference;
+      customerPhone = meta.customerPhone;
+      if (!mounted) return;
+    }
+
+    if (!_isPlatformSettled) {
+      final total = ref.read(cartControllerProvider.notifier).total;
+      final payment = await showPaymentDialog(context, total);
+      if (payment == null) return;
+      paymentMethod = payment.method;
+      receivedAmount = payment.receivedAmount;
+    }
 
     setState(() => _isCheckingOut = true);
     try {
       final order = await ref.read(orderRepositoryProvider).create(
-            channel: _channel,
+            channel: widget.channel,
             items: cart,
-            paymentMethod: payment.method,
-            receivedAmount: payment.receivedAmount,
+            paymentMethod: paymentMethod,
+            receivedAmount: receivedAmount,
+            externalReference: externalReference,
+            customerPhone: customerPhone,
           );
 
       ref.read(cartControllerProvider.notifier).clear();
       ref.invalidate(menuListProvider); // refresh stock numbers
 
       if (!mounted) return;
+
       Navigator.of(context).push(MaterialPageRoute(builder: (_) => ReceiptScreen(order: order)));
     } catch (e) {
       if (mounted) {
@@ -79,6 +114,52 @@ class _PosScreenState extends ConsumerState<PosScreen> {
     }
   }
 
+  Future<_OrderMetaInput?> _promptOrderMeta() async {
+    final referenceController = TextEditingController();
+    final phoneController = TextEditingController();
+    final isWhatsapp = widget.channel == 'whatsapp';
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('Simpan Pesanan ${channelLabel(widget.channel)}'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: referenceController,
+              decoration: const InputDecoration(
+                labelText: 'No. pesanan dari platform (opsional)',
+                hintText: 'mis. GF-123456',
+              ),
+            ),
+            if (isWhatsapp) ...[
+              const SizedBox(height: 12),
+              TextField(
+                controller: phoneController,
+                keyboardType: TextInputType.phone,
+                decoration: const InputDecoration(
+                  labelText: 'No. HP Pemesan (opsional)',
+                  hintText: 'mis. 0812-3456-7890',
+                ),
+              ),
+            ],
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Batal')),
+          FilledButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Simpan')),
+        ],
+      ),
+    );
+    if (confirmed != true) return null;
+
+    return _OrderMetaInput(
+      externalReference: referenceController.text.trim(),
+      customerPhone: phoneController.text.trim(),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final menusAsync = ref.watch(menuListProvider);
@@ -87,7 +168,7 @@ class _PosScreenState extends ConsumerState<PosScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Kasir'),
+        title: Text('Transaksi • ${channelLabel(widget.channel)}'),
         actions: [
           IconButton(
             onPressed: cart.isEmpty ? null : () => _showCartSheet(context),
@@ -102,36 +183,48 @@ class _PosScreenState extends ConsumerState<PosScreen> {
       ),
       body: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: SegmentedButton<String>(
-              segments: const [
-                ButtonSegment(value: 'dine_in', label: Text('Dine-in')),
-                ButtonSegment(value: 'takeaway', label: Text('Takeaway')),
-                ButtonSegment(value: 'online', label: Text('Online')),
-              ],
-              selected: {_channel},
-              onSelectionChanged: (s) => setState(() => _channel = s.first),
-            ),
-          ),
           Expanded(
             child: menusAsync.when(
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (e, _) => Center(child: Text('Gagal memuat menu: $e')),
-              data: (menus) => RefreshIndicator(
-                onRefresh: () async => ref.invalidate(menuListProvider),
-                child: GridView.builder(
-                  padding: const EdgeInsets.all(16),
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
-                    childAspectRatio: 1.3,
-                    crossAxisSpacing: 12,
-                    mainAxisSpacing: 12,
+              data: (menus) {
+                final grouped = <String, List<Menu>>{};
+                for (final menu in menus) {
+                  grouped.putIfAbsent(menu.categoryName, () => []).add(menu);
+                }
+
+                return RefreshIndicator(
+                  onRefresh: () async => ref.invalidate(menuListProvider),
+                  child: ListView(
+                    padding: const EdgeInsets.all(16),
+                    children: [
+                      for (final entry in grouped.entries) ...[
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 8, top: 8),
+                          child: Text(
+                            entry.key,
+                            style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                        GridView.builder(
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 2,
+                            childAspectRatio: 1.3,
+                            crossAxisSpacing: 12,
+                            mainAxisSpacing: 12,
+                          ),
+                          itemCount: entry.value.length,
+                          itemBuilder: (context, index) =>
+                              _MenuCard(menu: entry.value[index], onTap: () => _onMenuTap(entry.value[index])),
+                        ),
+                        const SizedBox(height: 8),
+                      ],
+                    ],
                   ),
-                  itemCount: menus.length,
-                  itemBuilder: (context, index) => _MenuCard(menu: menus[index], onTap: () => _onMenuTap(menus[index])),
-                ),
-              ),
+                );
+              },
             ),
           ),
           if (cart.isNotEmpty)
@@ -153,7 +246,7 @@ class _PosScreenState extends ConsumerState<PosScreen> {
                             width: 18,
                             child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                           )
-                        : const Text('Bayar'),
+                        : Text(_isPlatformSettled ? 'Selesai & Simpan' : 'Bayar'),
                   ),
                 ],
               ),
